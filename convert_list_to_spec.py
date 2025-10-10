@@ -13,8 +13,7 @@ import numpy as np
  
 # Opening the binary file in binary mode as rb(read binary)
 
-f= open(r"C:\Users\lozin\OneDrive - The University of Texas at Austin" \
-        r"\NETL Xe 135m\Data\July 3\135m_3hr_to8hr.Lis", mode = "rb")
+f= open("135m_3hr.Lis", mode = "rb")
 #f= open("Overnight Count 2D stand tPNT list.Lis", mode = "rb")
 
  
@@ -66,6 +65,16 @@ if (styleID == 2): #we're in PRO list format.
         #We're already in PRO format. Let's get it into binary.
         # We need the initial binary stuff.
         
+        elif word_type == 2:
+            rt_val = (data_int & 0x3FFFFFFF) #time in 10ms ticks
+            rt_signals.append(rt_val)
+        elif word_type == 1:
+            lt_val = (data_int & 0x3FFFFFFF) #time in 10ms ticks
+            lt_signals.append(lt_val)
+        #interpret the data, depending on the style we get.
+        #We're already in PRO format. Let's get it into binary.
+        # We need the initial binary stuff.
+        
         data = f.read(4)
 # Closing the opened file
 f.close()
@@ -87,7 +96,7 @@ bins = np.linspace(np.min(vals), np.max(vals), int((np.max(vals) - np.min(vals))
 binscenters = np.linspace(np.min(vals) + 0.095, np.max(vals) - 0.095, int((np.max(vals) - np.min(vals)) * counts_per_kev) - 1) #offset the first one just a little?
 
 
-for segment_choice in range(int(max(df['realtime'])/(steplen * 10000000))):
+for segment_choice in range (int(max(df['realtime'])/(steplen * 10000000))):
     #Split the dataframe into chunks.
     #For each time chunk, we select the lines in which the realtime is in a given range.
     gauss_target = df.loc[(df['realtime'] > 10000000 * steplen * segment_choice) & (df['realtime'] < 10000000 * steplen * (segment_choice + 1))]
@@ -98,8 +107,8 @@ for segment_choice in range(int(max(df['realtime'])/(steplen * 10000000))):
     
     #now we save them (in the specified location)
     
-    f = open(r"C:\Users\lozin\OneDrive - The University of Texas at Austin\NETL Xe 135m\saved spectra\testing_saved_spectrum_{}.spec".format(segment_choice), "w")
+    f = open(r"C:\Users\elect\Desktop\xenon research\saved_spectra\testing_saved_spectrum_{}.spec".format(segment_choice), "w")
     for i in range(len(data_entries_1)):
         f.write(str(round(binscenters[i], 3)) + " " + str(data_entries_1[i]) + "\n")
     f.close()
-print("End") 
+    
