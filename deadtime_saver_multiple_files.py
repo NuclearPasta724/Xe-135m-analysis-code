@@ -21,8 +21,7 @@ counts_per_kev = 5.07
 files = ""
 file_list = []
 while files != "No more":
-    files = input("Input directory of the file(s) you wish to plot. Once done, " \
-                  "type \"No more\". ")
+    files = input("Input directory of the file(s) you wish to plot. Once done, type \"No more\". ")
     if files == "No more":
         print(f"Number of files: {len(file_list)}")
     else:
@@ -76,8 +75,7 @@ for item in file_list:
         data = f.read(4)
         while data: # == True
             # data_int is a number derived from data
-            data_int = data[0] + (data[1] * 256) + (data[2] * 256 * 256) + \
-                       (data[3] * 256 * 256 * 256)
+            data_int = data[0] + (data[1] * 256) + (data[2] * 256 * 256) + (data[3] * 256 * 256 * 256)
             #based on the first 2 bits, we decide the type.
             # & is a bitwise AND operator - translates the numbers to
             # binary and moves along bit by bit - if both bits are 1,
@@ -125,19 +123,15 @@ for item in file_list:
         idx = np.searchsorted(rt_signals, (i * steplen)) 
         #find corresponding livetime and evaluate the ratio
         # deadtime = 1 - livetime
-        val = (1 - ((lt_signals[idx + steplen] - lt_signals[idx])/ \
-                (rt_signals[idx + steplen] - rt_signals[idx])))
+        val = (1 - ((lt_signals[idx + steplen] - lt_signals[idx]) / (rt_signals[idx + steplen] - rt_signals[idx])))
         #that's the deadtime!
         dt_fraction.append(val)
         
         #calculate livetime easily the same way
-        val = ((lt_signals[idx + steplen] - lt_signals[idx])/ \
-               (rt_signals[idx + steplen] - rt_signals[idx]))
+        val = ((lt_signals[idx + steplen] - lt_signals[idx]) / (rt_signals[idx + steplen] - rt_signals[idx]))
         # this is fraction of livetime per deadtime
         lt_fraction.append(val)
-        unc_lt_item = val * (np.sqrt((11/(rt_signals[idx + steplen] - \
-                      rt_signals[idx]))**2 + (1 / ((lt_signals[idx + steplen] \
-                      - lt_signals[idx])))**2))
+        unc_lt_item = val * (np.sqrt((11/(rt_signals[idx + steplen] - rt_signals[idx]))**2 + (1 / ((lt_signals[idx + steplen] - lt_signals[idx])))**2))
         unc_lt.append(unc_lt_item)
         
         
@@ -145,9 +139,7 @@ for item in file_list:
     # instead of its value - causes problems when there are missing records
     for i in range(int((len(rt_signals) - 1)/steplen)):
         #adjust slightly for the first one
-        old_dt_percent.append(1 - ((lt_signals[(i+1)*steplen] - \
-                                lt_signals[i*steplen]) / (rt_signals[(i+1) \
-                                * steplen] - rt_signals[i*steplen])))
+        old_dt_percent.append(1 - ((lt_signals[(i+1)*steplen] - lt_signals[i*steplen]) / (rt_signals[(i+1) * steplen] - rt_signals[i*steplen])))
 
 
 

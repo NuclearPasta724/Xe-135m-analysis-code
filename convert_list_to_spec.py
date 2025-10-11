@@ -13,8 +13,7 @@ import numpy as np
  
 # Opening the binary file in binary mode as rb(read binary)
 
-f= open(r"C:\Users\lozin\OneDrive - The University of Texas at Austin" \
-        r"\NETL Xe 135m\Data\July 3\135m_3hr_to8hr.Lis", mode = "rb")
+f = open("C:\\Users\\lozin\\OneDrive - The University of Texas at Austin\\NETL Xe 135m\\Eu152broadening\\SecondRun_duringwhichpeakbroadened.Lis", mode = "rb")
 #f= open("Overnight Count 2D stand tPNT list.Lis", mode = "rb")
 
  
@@ -62,6 +61,12 @@ if (styleID == 2): #we're in PRO list format.
             realtimes.append(real_time)
             live_time = adc_time + (lt_val * 1E7)
             livetimes.append(live_time)
+        elif word_type == 2:
+            rt_val = (data_int & 0x3FFFFFFF) #time in 10ms ticks
+            rt_signals.append(rt_val)
+        elif word_type == 1:
+            lt_val = (data_int & 0x3FFFFFFF) #time in 10ms ticks
+            lt_signals.append(lt_val)
         #interpret the data, depending on the style we get.
         #We're already in PRO format. Let's get it into binary.
         # We need the initial binary stuff.
@@ -79,7 +84,7 @@ print("Transformed to dataframe")
 
 steplen = 51000 # multiply by 10ms to see stepsize.
 #100 = 1 second, 10000 = 100 seconds
-
+# change depending on amount of time recorded in file
 
 bin_mult = 5.347 #more or less bins per kev - we have ADC increments of 0.2 kev-ish.
 
@@ -98,8 +103,9 @@ for segment_choice in range(int(max(df['realtime'])/(steplen * 10000000))):
     
     #now we save them (in the specified location)
     
-    f = open(r"C:\Users\lozin\OneDrive - The University of Texas at Austin\NETL Xe 135m\saved spectra\testing_saved_spectrum_{}.spec".format(segment_choice), "w")
+    f = open("C:\\Users\\lozin\\OneDrive - The University of Texas at Austin\\NETL Xe 135m\\saved spectra\\testing_saved_spectrum_{}.spec".format(segment_choice), "w")
     for i in range(len(data_entries_1)):
         f.write(str(round(binscenters[i], 3)) + " " + str(data_entries_1[i]) + "\n")
     f.close()
-print("End") 
+
+print("End")
