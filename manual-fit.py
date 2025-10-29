@@ -8,13 +8,13 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
 
-from scipy.optimize import curve_fit
 
 
 # Opening the binary file in binary mode as rb(read binary)
 
-f= open("135m_3hr.Lis", mode = "rb")
-
+#f = open("135m_3hr.Lis", mode = "rb")
+#f = open("135m_3hrto8hr.Lis", mode = 'rb')
+f = open("135m_8hrto25hr.Lis", mode = 'rb')
  
 # Reading file data with read() method
 header = f.read(256)
@@ -65,6 +65,14 @@ if (styleID == 2): #we're in PRO list format.
             realtimes.append(real_time)
             live_time = adc_time + (lt_val * 1E7)
             livetimes.append(live_time)
+        
+        
+        elif word_type == 2:
+            rt_val = (data_int & 0x3FFFFFFF) #time in 10ms ticks
+            rt_signals.append(rt_val)
+        elif word_type == 1:
+            lt_val = (data_int & 0x3FFFFFFF) #time in 10ms ticks
+            lt_signals.append(lt_val)
         #interpret the data, depending on the style we get.
         #We're already in PRO format. Let's get it into binary.
         # We need the initial binary stuff.
@@ -78,28 +86,36 @@ print("Binary file processed")
 
 data = {'realtime': realtimes, 'livetime': livetimes, 'adc': vals}
 df = pd.DataFrame(data)
+
+
 print("Transformed to dataframe")
 
-steplen = 20000 # multiply by 10ms to see stepsize.
+steplen = 5100 # multiply by 10ms to see stepsize.
 #100 = 1 second, 10000 = 100 seconds
 
 
-deadtime_fraction = np.load('deadtime_200s.npy') #the 10s is nice too.
+deadtime_fraction = np.load('deadtime_51s_3.npy') #the 10s is nice too.
 
 lt_fraction = 1 - deadtime_fraction
 
 
 superrawfit = [] #this'll be the counts in the RoI
 
+unc_superrawfit = []
+
 superrawbg = [] #counts in a particular area around the RoI (background estimation)
 
-superrawtop = 255 #5 keV on each side of centroid
-superrawbot = 245
+superraw_subtracted = []
 
-rawbghitop = 265 #then we push the background 5 keV away.
-rawbghibot = 260
-rawbglotop = 240
-rawbglobot = 235
+unc_superraw_subtracted = []
+
+superrawtop = 529.6#611#529.6#255 #5 keV on each side of centroid
+superrawbot = 523.65#605#523.6#245
+
+rawbghitop = 535#616#535#265 #then we push the background 5 keV away.
+rawbghibot = 538#613#538#260
+rawbglotop = 518#602#518#240
+rawbglobot = 515#599#515#235
 
 
 bin_mult = 5.347 #more or less bins per kev - we have ADC increments of 0.2 kev-ish.
@@ -138,8 +154,8 @@ for segment_choice in range (int(max(df['realtime'])/(steplen * 10000000))):
         num_bins_superraw += 1
     
     superrawfit.append(add) #stick the total in the array
-    
-    
+
+
 
     
     num_bins_rawbg = 0
@@ -155,4 +171,22 @@ for segment_choice in range (int(max(df['realtime'])/(steplen * 10000000))):
         
     superrawbg.append(add * num_bins_superraw/num_bins_rawbg) #correct for when we have a wider or narrower background section
     
-    #Here we could also do some computation of the uncertainty, using Gilmore formulas. All the necessary information is here.
+    superraw_subtracted.append(superrawfit[segment_choice] - superrawbg[segment_choice])
+
+    unc_superrawfit.append(np.sqrt(superrawfit[segment_choice]))
+
+    unc_superraw_subtracted.append(np.sqrt(superrawfit[segment_choice] + superrawbg[segment_choice]*(1 + (num_bins_superraw/num_bins_rawbg))))
+
+
+measured_activity = superraw_subtracted / lt_fraction
+
+sigma_activity = unc_superraw_subtracted / lt_fraction
+
+
+np.save('526kev_manual_51s_sigma_3.npy', sigma_activity)
+np.save('526kev_manual_51s_3.npy', measured_activity)
+    
+#The ones we need for a half-life fit are:
+#superraw_subtracted / lt_fraction
+#unc_superraw_subtracted / lt_fraction
+#Here we could also do some computation of the uncertainty, using Gilmore formulas. All the necessary information is here.
