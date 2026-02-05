@@ -12,7 +12,9 @@ from scipy.optimize import curve_fit
 
 
 
+#this is our attempt to read the list file, see what's inside it.
 # Opening the binary file in binary mode as rb(read binary)
+
 f= open("135m_3hr.Lis", mode = "rb")
 
  
@@ -21,8 +23,11 @@ header = f.read(256)
 
 
 headerformat = header[0:4]
+#print(headerformat)
 listdatastyle = header[4:8]
+#print(listdatastyle)
 styleID = int(listdatastyle[0])
+#print(styleID)
 
 
 starttime = header[8:16]
@@ -64,15 +69,16 @@ if (styleID == 2): #we're in PRO list format.
             realtimes.append(real_time)
             live_time = adc_time + (lt_val * 1E7)
             livetimes.append(live_time)
-        #interpret the data, depending on the style we get.
-        #We're already in PRO format. Let's get it into binary.
-        # We need the initial binary stuff.
         elif word_type == 2:
             rt_val = (data_int & 0x3FFFFFFF) #time in 10ms ticks
             rt_signals.append(rt_val)
         elif word_type == 1:
             lt_val = (data_int & 0x3FFFFFFF) #time in 10ms ticks
             lt_signals.append(lt_val)
+        #interpret the data, depending on the style we get.
+        #We're already in PRO format. Let's get it into binary.
+        # We need the initial binary stuff.
+        
         data = f.read(4)
 # Closing the opened file
 f.close()
@@ -82,26 +88,29 @@ data = {'realtime': realtimes, 'livetime': livetimes, 'adc': vals}
 df = pd.DataFrame(data)
 print("Transformed to dataframe")
 
-steplen = 5100 # multiply by 10ms to see stepsize.
+steplen = 20000 # multiply by 10ms to see stepsize.
 #100 = 1 second, 10000 = 100 seconds
 
 
-deadtime_fraction = np.load('deadtime_51s.npy') #the 10s is nice too.
+deadtime_fraction = np.load('deadtime_200s.npy') #the 10s is nice too.
 
 lt_fraction = 1 - deadtime_fraction
 
 
 
-background_587total = [] #counting up the background for pre-fit subtraction
-signal_587_raw = [] #raw signal in Gaussian RoI
-background_587_raw = [] #recounting background around fitted Gaussian
-unc_587 = [] #raw signal uncertainty
-signal_gilmore_587 = [] #final signal with background subtracted
-sigma_gilmore_587 = [] #uncertainty in final signal (fractional)
+background_587total = []
 
+sigma_gilmore_587 = []
 
-centers = [] #debug info
-widths = []
+signal_gilmore_587 = []
+
+signal_587_raw = []
+
+background_587_raw = []
+
+unc_587 = []
+
+unc_final_587 = []
 
 
 bin_mult = 5.347 #more or less bins per kev - we have ADC increments of 0.2 kev-ish.
@@ -131,6 +140,8 @@ for segment_choice in range (int(max(df['realtime'])/(steplen * 10000000))):
 
 
     
+
+    
     #Now we make a histogram out of our data - faster computations!
     data_entries_1, bins_1 = np.histogram(gauss_target['adc'], bins=bins)
 
@@ -138,7 +149,7 @@ for segment_choice in range (int(max(df['realtime'])/(steplen * 10000000))):
     #Parameters for background estimation
     bg_width_587 = 5
     bg_sigma_587 = 1.0
-    bg_center_587 = 526.5 ###IMPORTANT: Change to estimated peak centroid before running.
+    bg_center_587 = 249.7#249.7#608.3 #526.5
     
     
     #Choosing a background section for subtraction. We choose the range between (center + estimated width) --> (center + estimated width * 3/2)
@@ -152,7 +163,7 @@ for segment_choice in range (int(max(df['realtime'])/(steplen * 10000000))):
     
     
     #subtract the background before fitting! A better Gaussian - fit fails in some cases without this!
-    popt3, pcov3 = curve_fit(fit_function, xdata=binscenters, ydata=no_background_587, p0 = [200000, 526, 0.3]) ##Second param in p0 is estimated centroid!!!
+    popt3, pcov3 = curve_fit(fit_function, xdata=binscenters, ydata=no_background_587, p0 = [200000, 250, 0.3])
     
     
     sigma_587 = abs(popt3[2])
@@ -160,9 +171,10 @@ for segment_choice in range (int(max(df['realtime'])/(steplen * 10000000))):
     
     
     #setting up the correct range for integration
-    emax_587 = center_587 + (sigma_587 * 1.6449) #we go 1.6499 standard deviations from the center, this is what, the 90% threshold?
-    emin_587 = center_587 - (sigma_587 * 1.6449) #each way of course.
-
+    emax_587 = center_587 + (sigma_587 * 1.6449)
+    emin_587 = center_587 - (sigma_587 * 1.6449)
+    #emax_587 = center_587 + (sigma_587 * 1)
+    #emin_587 = center_587 - (sigma_587 * 1)
     
     
     #actually integrating both signals and background from original histogram!
@@ -174,9 +186,6 @@ for segment_choice in range (int(max(df['realtime'])/(steplen * 10000000))):
         
         
     signal_587_raw.append(add) #now we actually count up the counts in the RoI.
-    
-    centers.append(center_587)
-    widths.append(sigma_587)
     
     
     add = 0
@@ -211,11 +220,8 @@ for segment_choice in range (int(max(df['realtime'])/(steplen * 10000000))):
     
     sigma_gilmore_587.append(unc_587/(signal_gilmore_587[segment_choice]))
 
-
-
-#many options to graph.
 """
-#this one is the raw histogram, then the background subtracted one and the fitted function.
+    
 plt.bar(binscenters, data_entries_1, width=bins[1] - bins[0], color='orange', label=r'Histogram entries')
 plt.plot(xspace, fit_function(xspace, *popt3) + 0.1, color = 'blue', linewidth=2.5, label=r'Fitted function - background subtracted')
 plt.ylim(0.1)
@@ -224,12 +230,33 @@ plt.yscale('log')
 plt.bar(binscenters, no_background_587, width=bins[1] - bins[0], color='navy', label=r'Histogram entries - background subtracted')
 
 """
+"""
+
+plt.bar(binscenters*(1/1.014), data_entries_1, width=bins[1] - bins[0], color='orange', label=r'Histogram entries')
+
+plt.bar(binscenters*(1/1.014), no_background_587, width=bins[1] - bins[0], color='navy', label=r'Histogram entries - background subtracted')
+plt.plot(xspace*(1/1.014), fit_function(xspace, *popt3), color = 'blue', linewidth=2.5, label=r'Fitted function - background subtracted')
+
+plt.bar(binscenters, data_entries_1, width=bins[1] - bins[0], color='orange', label=r'Histogram entries')
+
+plt.bar(binscenters, no_background_909, width=bins[1] - bins[0], color='navy', label=r'Histogram entries - background subtracted')
+plt.plot(xspace, fit_function(xspace, *popt4), color = 'blue', linewidth=2.5, label=r'Fitted function - background subtracted')
 
 
+plt.title("Gaussian fit: 280s -> 380s")
+#plt.legend()
+plt.xlabel("ADC bins / 5 - not exactly keV")
+plt.ylabel("Counts")
+
+plt.yscale('log')
+plt.xlabel("Energy (keV)")
+plt.ylabel("Counts")
+plt.xlim(570, 610)
+
+"""
 
 
 """
-#signal, deadtime corrected.
 plt.plot(signal_gilmore_587, label = "raw rate")
 plt.plot(signal_gilmore_587 / lt_fraction, label = "deadtime corrected") #this is corrected for deadtime - we'll see...
 plt.xlabel("time x 200 seconds")
