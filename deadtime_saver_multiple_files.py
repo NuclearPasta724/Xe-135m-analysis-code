@@ -14,7 +14,7 @@ old_dt_percent = []
 dt_fraction = []
 lt_fraction = []
 unc_lt = []
-    
+
 loop_count = 0
 counts_per_kev = 5.07
 
@@ -77,9 +77,7 @@ for item in file_list:
             # data_int is a number derived from data
             data_int = data[0] + (data[1] * 256) + (data[2] * 256 * 256) + (data[3] * 256 * 256 * 256)
             #based on the first 2 bits, we decide the type.
-            # & is a bitwise AND operator - translates the numbers to
-            # binary and moves along bit by bit - if both bits are 1,
-            # resulting bit is 1
+            # & is a bitwise AND operator - translates the numbers to binary and moves along bit by bit - if both bits are 1, resulting bit is 1
             # 0x signals hex number
             # >> 30 shifts the bits of the resulting number 30 digits right
             # C0000000 = 11000000 00000000 00000000 00000000
@@ -118,8 +116,7 @@ for item in file_list:
     #going through the real time that has passed
     for i in range(int(max(rt_signals)/steplen)):
         #find the closest possible realtime marker
-        # searches through the list rt_signals and finds the index where
-        # (i * steplen) should be inserted to keep the list sorted
+        # searches through the list rt_signals and finds the index where (i * steplen) should be inserted to keep the list sorted
         idx = np.searchsorted(rt_signals, (i * steplen)) 
         #find corresponding livetime and evaluate the ratio
         # deadtime = 1 - livetime
@@ -135,8 +132,7 @@ for item in file_list:
         unc_lt.append(unc_lt_item)
         
         
-    # Compare to the naive method where you just use the index of the realtime
-    # instead of its value - causes problems when there are missing records
+    # Compare to the naive method where you just use the index of the realtime instead of its value - causes problems when there are missing records
     for i in range(int((len(rt_signals) - 1)/steplen)):
         #adjust slightly for the first one
         old_dt_percent.append(1 - ((lt_signals[(i+1)*steplen] - lt_signals[i*steplen]) / (rt_signals[(i+1) * steplen] - rt_signals[i*steplen])))
@@ -145,8 +141,8 @@ for item in file_list:
 
 
 dt = np.array(dt_fraction)
-np.save('deadtime_50s.npy', dt) # change this filename when you change the time
-                                # period!
+save_loc = input("Input the file and directory to save to: ")
+np.save(save_loc, dt) # change this filename when you change the time period!
 
 
 plt.plot(dt)

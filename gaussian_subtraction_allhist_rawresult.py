@@ -13,7 +13,8 @@ from scipy.optimize import curve_fit
 
 
 # Opening the binary file in binary mode as rb(read binary)
-f= open("135m_3hr.Lis", mode = "rb")
+file = input("Input file directory: ")
+f= open(file, mode = "rb")
 
  
 # Reading file data with read() method
@@ -85,8 +86,8 @@ print("Transformed to dataframe")
 steplen = 5100 # multiply by 10ms to see stepsize.
 #100 = 1 second, 10000 = 100 seconds
 
-
-deadtime_fraction = np.load('deadtime_51s.npy') #the 10s is nice too.
+npy_file = input("Input directory of numpy file: ")
+deadtime_fraction = np.load(npy_file) #the 10s is nice too.
 
 lt_fraction = 1 - deadtime_fraction
 
@@ -228,7 +229,7 @@ plt.bar(binscenters, no_background_587, width=bins[1] - bins[0], color='navy', l
 
 
 
-"""
+
 #signal, deadtime corrected.
 plt.plot(signal_gilmore_587, label = "raw rate")
 plt.plot(signal_gilmore_587 / lt_fraction, label = "deadtime corrected") #this is corrected for deadtime - we'll see...
@@ -237,4 +238,3 @@ plt.ylabel("counts")
 plt.yscale('log')
 plt.title("608 keV count rate versus time - deadtime demonstration")
 plt.legend()
-"""
